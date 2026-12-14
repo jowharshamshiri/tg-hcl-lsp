@@ -4,6 +4,9 @@ import * as vscode from 'vscode';
 
 export const EXTENSION_ID = 'bahramjoharshamshiri.hcl-lsp';
 
+// Terragrunt's own files by name are `terragrunt-config`; every other .hcl file is `terragrunt`.
+export const TERRAGRUNT_LANGUAGES = ['terragrunt', 'terragrunt-config'];
+
 // __dirname is <repo>/out-test/suite when the suite runs.
 const FIXTURES = path.resolve(__dirname, '..', '..', 'tests', 'fixtures');
 
@@ -20,7 +23,7 @@ export async function ensureActive(): Promise<void> {
 export async function openFixture(relativePath: string): Promise<vscode.TextDocument> {
 	const document = await vscode.workspace.openTextDocument(fixtureUri(relativePath));
 	await vscode.window.showTextDocument(document);
-	assert.strictEqual(document.languageId, 'terragrunt');
+	assert.ok(TERRAGRUNT_LANGUAGES.includes(document.languageId), `${relativePath} is ${document.languageId}`);
 	return document;
 }
 

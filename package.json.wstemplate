@@ -31,6 +31,9 @@
         "configurationDefaults": {
             "[terragrunt]": {
                 "editor.defaultFormatter": "bahramjoharshamshiri.hcl-lsp"
+            },
+            "[terragrunt-config]": {
+                "editor.defaultFormatter": "bahramjoharshamshiri.hcl-lsp"
             }
         },
         "configuration": {
@@ -90,14 +93,14 @@
             "editor/context": [
                 {
                     "command": "terragrunt.dependencyTree",
-                    "when": "editorLangId == terragrunt && isWorkspaceTrusted",
+                    "when": "(editorLangId == terragrunt || editorLangId == terragrunt-config) && isWorkspaceTrusted",
                     "group": "terragrunt@2"
                 }
             ],
             "commandPalette": [
                 {
                     "command": "terragrunt.dependencyTree",
-                    "when": "editorLangId == terragrunt && isWorkspaceTrusted"
+                    "when": "(editorLangId == terragrunt || editorLangId == terragrunt-config) && isWorkspaceTrusted"
                 },
                 {
                     "command": "terragrunt.clearRemoteModuleCache",
@@ -114,6 +117,11 @@
                 "language": "terragrunt",
                 "scopeName": "source.hcl",
                 "path": "./terragrunt.tmLanguage.json"
+            },
+            {
+                "language": "terragrunt-config",
+                "scopeName": "source.hcl",
+                "path": "./terragrunt.tmLanguage.json"
             }
         ],
         "languages": [
@@ -126,6 +134,25 @@
                 "aliases": [
                     "Terragrunt",
                     "HCL"
+                ]
+            },
+            {
+                "id": "terragrunt-config",
+                "filenames": [
+                    "terragrunt.hcl",
+                    "terragrunt.stack.hcl",
+                    "terragrunt.values.hcl",
+                    "terragrunt.autoinclude.hcl",
+                    "terragrunt.autoinclude.stack.hcl",
+                    "root.hcl"
+                ],
+                "configuration": "./language-configuration.json",
+                "icon": {
+                    "light": "./media/terragrunt-file-light.svg",
+                    "dark": "./media/terragrunt-file-dark.svg"
+                },
+                "aliases": [
+                    "Terragrunt Configuration"
                 ]
             },
             {

@@ -13,6 +13,14 @@ import { EvaluatedValueUnderlines } from './evaluatedValues';
 import type { WireRange } from './evaluatedValues';
 import { HostApprovals, RegistryTokens } from './remoteModules';
 
+// Terragrunt's own file names (terragrunt.hcl, root.hcl and the rest) are a language of their own, which carries
+// the extension's file icon; every other .hcl file is `terragrunt`. The server serves both alike.
+const TERRAGRUNT_LANGUAGES = ['terragrunt', 'terragrunt-config'];
+
+function isTerragrunt(document: TextDocument): boolean {
+	return TERRAGRUNT_LANGUAGES.includes(document.languageId);
+}
+
 let defaultClient: LanguageClient | undefined;
 const clients = new Map<string, LanguageClient>();
 let underlines: EvaluatedValueUnderlines;
@@ -89,12 +97,12 @@ function createClientOptions(context: ExtensionContext, outputChannel: OutputCha
 			sendRequest: <P, R>(type: string | MessageSignature, param: P | undefined, token: CancellationToken | undefined, next: (type: string | MessageSignature, param?: P, token?: CancellationToken) => Promise<R>) =>
 				insideWorkspaceFolder(param) ? Promise.resolve(null as R) : next(type, param, token)
 		},
-		documentSelector: folder
-			? [{ scheme: 'file', language: 'terragrunt', pattern: `${folder.uri.fsPath}/**/*.hcl` }]
+		documentSelector: TERRAGRUNT_LANGUAGES.flatMap(language => folder
+			? [{ scheme: 'file', language, pattern: `${folder.uri.fsPath}/**/*.hcl` }]
 			: [
-				{ scheme: 'file', language: 'terragrunt', pattern: '**/*.hcl' },
-				{ scheme: 'untitled', language: 'terragrunt' }
-			],
+				{ scheme: 'file', language, pattern: '**/*.hcl' },
+				{ scheme: 'untitled', language }
+			]),
 		diagnosticCollectionName: 'tg-hcl-lsp',
 		workspaceFolder: folder,
 		outputChannel: outputChannel
@@ -111,7 +119,7 @@ export function activate(context: ExtensionContext) {
 
 	function didOpenTextDocument(document: TextDocument): void {
 		// We are only interested in terragrunt/HCL files
-		if (document.languageId !== 'terragrunt' || (document.uri.scheme !== 'file' && document.uri.scheme !== 'untitled')) {
+		if (!isTerragrunt(document) || (document.uri.scheme !== 'file' && document.uri.scheme !== 'untitled')) {
 			return;
 		}
 
@@ -164,7 +172,7 @@ export function activate(context: ExtensionContext) {
 	// The graph comes from the server for the configuration in the active editor.
 	context.subscriptions.push(Commands.registerCommand('terragrunt.dependencyTree', async () => {
 		const document = Window.activeTextEditor?.document;
-		const client = document?.languageId === 'terragrunt' ? clientFor(document) : undefined;
+		const client = document && isTerragrunt(document) ? clientFor(document) : undefined;
 		if (!client) {
 			void Window.showInformationMessage('Open a Terragrunt configuration to show its lineage graph.');
 			return;
@@ -278,7 +286,7 @@ function setupClientHandlers(client: LanguageClient, context: ExtensionContext):
 		// The editor asks for a document's links when it opens or changes, and cannot be told they changed otherwise. A
 		// link provider registered and dropped again makes it ask once more, for every open editor.
 		client.onNotification('terragrunt/linksChanged', () => {
-			Languages.registerDocumentLinkProvider({ language: 'terragrunt' }, { provideDocumentLinks: () => [] }).dispose();
+			Languages.registerDocumentLinkProvider(TERRAGRUNT_LANGUAGES.map(language => ({ language })), { provideDocumentLinks: () => [] }).dispose();
 		}),
 		client.onNotification('terragrunt/dependencyTreeStatus', () => {
 			DependencyTreeViewProvider.createOrShow(context.extensionUri);

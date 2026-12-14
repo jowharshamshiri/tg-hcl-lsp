@@ -35,6 +35,8 @@ The lineage graph opens with the first two levels visible, provides filter and e
 - `terragrunt.values.hcl` generated stack values
 - `terragrunt.autoinclude.hcl` and `terragrunt.autoinclude.stack.hcl`
 
+Terragrunt's own file names, `terragrunt.hcl`, `terragrunt.stack.hcl`, `terragrunt.values.hcl`, `terragrunt.autoinclude.hcl`, `terragrunt.autoinclude.stack.hcl` and `root.hcl`, are the language **Terragrunt Configuration** (`terragrunt-config`) and carry the extension's file icon wherever the file icon theme has none of its own for them. Every other `.hcl` file is **Terragrunt** (`terragrunt`) and keeps the theme's icon. Both languages get every feature. Your own settings for Terragrunt's files go under `"[terragrunt-config]"`, or under `"[terragrunt][terragrunt-config]"` to cover every `.hcl` file.
+
 ## Getting started
 
 1. Install the extension from the [VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=BahramJoharshamshiri.hcl-lsp).
