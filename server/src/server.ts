@@ -25,7 +25,7 @@ import {
 	TextDocument
 } from 'vscode-languageserver-textdocument';
 import {
-	ambientCredentials, chainCredentials, ConfigEvaluator, createRegistryResolver, formatHcl, HclSyntaxError, LocatedWorkspaceError,
+	ambientCredentials, chainCredentials, ConfigEvaluator, createRegistryResolver, CtyNumber, formatHcl, HclSyntaxError, LocatedWorkspaceError,
 	ParsedDocument, registerSecret, TextChange, Workspace, runtimeValueToPlain
 } from 'tghclparser';
 import type {
@@ -161,10 +161,13 @@ function evaluationDiagnostics(error: string, problems: ConfigEvaluationResult['
 	});
 }
 
-function valueMarkdown(value: RuntimeValue<ValueType>): string {
+// A string, number, bool or null shows inline, a number as its exact decimal text; a collection shows as JSON below.
+function valueSection(value: RuntimeValue<ValueType>): string {
 	const plain = runtimeValueToPlain(value);
-	if (plain === null || typeof plain !== 'object') return `\`${String(plain).replace(/`/g, '\\`')}\``;
-	return `\`\`\`json\n${JSON.stringify(plain, null, 2)}\n\`\`\``;
+	if (plain === null || typeof plain !== 'object' || plain instanceof CtyNumber) {
+		return `⚡ \`${String(plain).replace(/`/g, '\\`')}\`\n\n---\n\n`;
+	}
+	return `⚡\n\n\`\`\`json\n${JSON.stringify(plain, null, 2)}\n\`\`\`\n\n---\n\n`;
 }
 
 async function evaluateDocument(uri: string, content: string): Promise<ConfigEvaluationResult> {
@@ -429,16 +432,10 @@ connection.onHover(async (params) => {
 			return null;
 		}
 		const base = hoverResult?.value ?? '';
-		const valueSection = evaluated
-			? runtimeValueToPlain(evaluated) === null || typeof runtimeValueToPlain(evaluated) !== 'object'
-				? `⚡ ${valueMarkdown(evaluated)}\n\n---\n\n`
-				: `⚡\n\n${valueMarkdown(evaluated)}\n\n---\n\n`
-			: '';
-
 		return {
 			contents: {
 				kind: MarkupKind.Markdown,
-				value: `${valueSection}${base}`
+				value: `${evaluated ? valueSection(evaluated) : ''}${base}`
 			},
 			// range: hoverResult.range
 		};
